@@ -1,6 +1,6 @@
-# TeleConnect
+# ITalk
 
-TeleConnect is a real-time messaging backend built with NestJS 12, TypeScript, TypeORM, MySQL, JWT, bcrypt, and Socket.IO.
+ITalk is a real-time messaging backend built with NestJS 12, TypeScript, TypeORM, MySQL, JWT, bcrypt, and Socket.IO.
 
 ## Local setup
 
@@ -11,6 +11,10 @@ TeleConnect is a real-time messaging backend built with NestJS 12, TypeScript, T
 5. Start the API: `npm run start:dev`.
 
 The API is served under `/api`. Database synchronization is disabled; use TypeORM migrations. The migration command compiles the project before applying migrations. `.env` is excluded from Git.
+
+## Login and registration
+
+Open `http://localhost:3000/` for the ITalk sign-in page. Use **Create an account** to switch to registration. Both forms submit to the existing `/api/auth/login` and `/api/auth/register` endpoints. Successful sign-in stores the access token for the current browser session.
 
 ## REST API
 
@@ -23,7 +27,7 @@ All routes require a bearer token except `POST /api/auth/register` and `POST /ap
 | Conversations | `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `PATCH /conversations/:id`, `DELETE /conversations/:id`, `POST /conversations/:id/members`, `DELETE /conversations/:id/members/:userId` |
 | Messages | `POST /messages`, `GET /messages/conversation/:conversationId`, `GET /messages/:id`, `PATCH /messages/:id`, `DELETE /messages/:id`, `PATCH /messages/:id/status` |
 
-The API currently exposes 22 routes across the four modules. The included Postman collection is at `postman/TeleConnect.postman_collection.json`. Set the collection variable `demoPassword` yourself, then register two accounts before testing private conversations. User and conversation IDs can be copied from API responses into collection variables.
+The API currently exposes 22 routes across the four modules. The included Postman collection is at `postman/ITalk.postman_collection.json`. Set the collection variable `demoPassword` yourself, then register two accounts before testing private conversations. User and conversation IDs can be copied from API responses into collection variables.
 
 ## Socket.IO
 

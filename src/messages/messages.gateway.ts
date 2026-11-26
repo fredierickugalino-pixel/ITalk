@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity.js';
 import { ConversationMember } from '../conversations/entities/conversation-member.entity.js';
 import { MessagesService } from './messages.service.js';
+import { isActiveAccountStatus } from '../users/account-status.js';
 
 type SocketUser = Pick<User, 'userId' | 'username'>;
 type AuthSocket = Socket & { data: { user?: SocketUser } };
@@ -25,8 +26,8 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
       const token = (authToken ?? header)?.replace(/^Bearer\s+/i, '');
       if (!token) throw new Error('missing token');
       const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
-      const user = await this.users.findOneBy({ userId: payload.sub, accountStatus: 'active' });
-      if (!user) throw new Error('inactive user');
+      const user = await this.users.findOneBy({ userId: payload.sub });
+      if (!user || !isActiveAccountStatus(user.accountStatus)) throw new Error('inactive user');
       client.data.user = { userId: user.userId, username: user.username };
     } catch {
       client.emit('connect_error', { message: 'Authentication required' });

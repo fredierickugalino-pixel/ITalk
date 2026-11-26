@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { User } from '../users/entities/user.entity.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { isActiveAccountStatus } from '../users/account-status.js';
 
 @Injectable()
 export class AuthService {
@@ -29,7 +30,7 @@ export class AuthService {
     const user = await this.users.createQueryBuilder('user').addSelect('user.password')
       .where('LOWER(user.email) = :normalized OR LOWER(user.username) = :normalized', { normalized }).getOne();
     const valid = await bcrypt.compare(password, user?.password ?? '$2b$12$C6UzMDM.H6dfI/f/IKcEe.0aWcQp7ltQW.qr5zYs8sMSvh5tHGQ3K');
-    if (!valid || !user || user.accountStatus !== 'active') throw new UnauthorizedException('Invalid credentials or inactive account');
+    if (!valid || !user || !isActiveAccountStatus(user.accountStatus)) throw new UnauthorizedException('Invalid credentials or inactive account');
     const accessToken = await this.jwt.signAsync({ sub: user.userId, username: user.username });
     return { accessToken, tokenType: 'Bearer', expiresIn: process.env.JWT_EXPIRES_IN ?? '1h', user: this.publicUser(user) };
   }

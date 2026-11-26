@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import type { Request } from 'express';
 import { User } from '../users/entities/user.entity.js';
 import { IS_PUBLIC_KEY } from './public.decorator.js';
+import { isActiveAccountStatus } from '../users/account-status.js';
 
 export type AuthenticatedRequest = Request & { user: Pick<User, 'userId' | 'username' | 'email' | 'accountStatus'> };
 
@@ -21,7 +22,7 @@ export class AuthGuard implements CanActivate {
     try {
       const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
       const user = await this.users.findOne({ where: { userId: payload.sub } });
-      if (!user || user.accountStatus !== 'active') throw new UnauthorizedException('Account is not active');
+      if (!user || !isActiveAccountStatus(user.accountStatus)) throw new UnauthorizedException('Account is not active');
       request.user = user;
       return true;
     } catch {

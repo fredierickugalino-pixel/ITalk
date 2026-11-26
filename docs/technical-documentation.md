@@ -1,8 +1,8 @@
-# TeleConnect Technical Documentation
+# ITalk Technical Documentation
 
 ## 1. Project Overview
 
-TeleConnect is a backend prototype for username and email based private and group messaging. Its core implementation uses NestJS, TypeScript, TypeORM, MySQL, bcrypt password hashing, JWT access tokens, and Socket.IO.
+ITalk is a backend prototype for username and email based private and group messaging. Its core implementation uses NestJS, TypeScript, TypeORM, MySQL, bcrypt password hashing, JWT access tokens, and Socket.IO.
 
 ## 2. System Analysis
 
@@ -32,7 +32,7 @@ Feature folders separate auth, users, conversations, messages, message status, a
 
 ## 8. API Testing and Validation
 
-Import `postman/TeleConnect.postman_collection.json` into Postman. Set `baseUrl`, register two users, sign in, then create a private conversation and send a message. The login request stores its token. `npm run build` verifies TypeScript compilation; `npm test` runs unit tests. End-to-end database and Socket.IO behavior still needs to be exercised with a running, migrated MySQL instance and two authenticated clients.
+Import `postman/ITalk.postman_collection.json` into Postman. Set `baseUrl`, register two users, sign in, then create a private conversation and send a message. The login request stores its token. `npm run build` verifies TypeScript compilation; `npm test` runs unit tests. End-to-end database and Socket.IO behavior still needs to be exercised with a running, migrated MySQL instance and two authenticated clients.
 
 ## 9. Conclusion
 
