@@ -16,6 +16,10 @@ The API is served under `/api`. Database synchronization is disabled; use TypeOR
 
 Open `http://localhost:3000/` for the ITalk sign-in page. Use **Create an account** to switch to registration. Both forms submit to the existing `/api/auth/login` and `/api/auth/register` endpoints. Successful sign-in stores the access token for the current browser session.
 
+## Messaging dashboard
+
+After signing in, ITalk opens the Telegram-inspired dashboard at `http://localhost:3000/app/`. It lists conversations, supports private chat creation and search, loads saved message history, sends messages over Socket.IO when connected (with a REST fallback), and includes a responsive chat view and sign out.
+
 ## REST API
 
 All routes require a bearer token except `POST /api/auth/register` and `POST /api/auth/login`.

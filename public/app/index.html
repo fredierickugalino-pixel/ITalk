@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f8fb">
+  <title>Chats · ITalk</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail" aria-label="Main navigation">
+      <a class="rail-brand" href="/app/" title="ITalk"><span><b>IT</b></span></a>
+      <button class="rail-action active" type="button" aria-label="Chats" title="Chats"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5.1 4.1c-.4.3-.9 0-.9-.5v-3.8A2.5 2.5 0 0 1 2 13.5v-8A2.5 2.5 0 0 1 4.5 3"/><path d="M7 8h10M7 11.5h7"/></svg></button>
+      <button class="rail-action" id="rail-new-chat" type="button" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="rail-spacer"></div>
+      <button class="rail-action" id="profile-button" type="button" aria-label="Profile" title="Profile"><span class="rail-avatar" id="rail-avatar">?</span></button>
+    </aside>
+
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-header">
+        <div><div class="sidebar-title">Messages</div><div class="sidebar-subtitle">Stay close to your people</div></div>
+        <button class="icon-button new-chat-button" id="new-chat" type="button" aria-label="Start a new chat" title="Start a new chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </header>
+      <label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="chat-search" type="search" placeholder="Search" autocomplete="off" aria-label="Search conversations"><kbd>⌘ K</kbd></label>
+      <div class="chat-filters" role="tablist" aria-label="Filter conversations"><button class="filter active" data-filter="all" role="tab" aria-selected="true">All chats</button><button class="filter" data-filter="private" role="tab" aria-selected="false">Personal</button><button class="filter" data-filter="group" role="tab" aria-selected="false">Groups</button></div>
+      <div class="list-heading"><span>RECENT</span><span id="chat-count"></span></div>
+      <div class="chat-list" id="conversation-list" aria-label="Conversations"></div>
+      <div class="sidebar-loading" id="list-loading"><span class="loader"></span> Loading your chats…</div>
+      <div class="sidebar-empty hidden" id="list-empty"><div class="empty-icon">✦</div><strong>No conversations yet</strong><span>Start a new chat to say hello.</span><button id="empty-new-chat" type="button">Start a conversation <span>→</span></button></div>
+      <footer class="sidebar-footer"><span class="online-mark"></span><span id="sidebar-user">Signed in</span><button id="logout-button" type="button">Sign out</button></footer>
+    </aside>
+
+    <main class="chat-main" id="chat-main">
+      <section class="welcome-state" id="welcome-state">
+        <div class="welcome-art"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-bubble"><svg viewBox="0 0 64 64"><path d="M9 15a8 8 0 0 1 8-8h30a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H29L14 57c-2 1-4-.2-4-2V45a8 8 0 0 1-1-4Z"/><path d="M20 22h24M20 30h16"/></svg></div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div>
+        <p class="welcome-eyebrow">A LITTLE CLOSER, EVERY DAY</p><h1>Your people,<br><span>right here.</span></h1><p class="welcome-copy">Choose a conversation from the list or start a new one. Good things begin with hello.</p>
+        <button class="welcome-new-chat" id="welcome-new-chat" type="button"><span>＋</span> Start a new chat</button>
+        <div class="welcome-hint"><span class="hint-dot"></span> Your messages are saved and ready when you are.</div>
+      </section>
+
+      <section class="conversation-view hidden" id="conversation-view">
+        <header class="conversation-header">
+          <button class="mobile-back" id="mobile-back" type="button" aria-label="Back to chats">‹</button>
+          <div class="avatar chat-header-avatar" id="header-avatar">?</div>
+          <div class="header-person"><h2 id="header-name">Conversation</h2><p id="header-detail">ITalk conversation</p></div>
+          <div class="header-actions"><button class="icon-button" id="details-button" type="button" aria-label="Conversation details" title="Conversation details"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div>
+        </header>
+        <div class="message-scroll" id="message-scroll"><div class="message-date"><span>Conversation started</span></div><div class="messages" id="messages" aria-live="polite"></div><div id="message-bottom"></div></div>
+        <form class="composer" id="message-form"><button class="composer-emoji" type="button" id="emoji-button" aria-label="Add a smiley" title="Add a smiley">☺</button><textarea id="message-input" rows="1" maxlength="10000" placeholder="Write a message…" aria-label="Write a message"></textarea><button class="send-button" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24"><path d="m4 4 17 8-17 8 3-8-3-8Z"/><path d="M7 12h14"/></svg></button></form>
+        <div class="details-scrim hidden" id="details-scrim"></div>
+        <aside class="details-panel hidden" id="details-panel"><div class="details-head"><strong>Conversation info</strong><button class="icon-button" id="close-details" type="button" aria-label="Close details">×</button></div><div class="details-profile"><div class="avatar details-avatar" id="details-avatar">?</div><h3 id="details-name">Name</h3><p id="details-username">@username</p><span class="profile-presence"><i></i> ITalk member</span></div><div class="details-section"><span class="details-label">ABOUT THIS CHAT</span><div class="detail-row"><span>Type</span><b id="details-type">Personal</b></div><div class="detail-row"><span>Members</span><b id="details-members">2 people</b></div></div><div class="details-section details-note"><span class="details-label">YOUR SPACE</span><p>Messages in this conversation are saved in your chat history.</p></div></aside>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="new-chat-modal" id="new-chat-modal">
+    <div class="modal-head"><div><span class="modal-kicker">FIND YOUR PEOPLE</span><h2>Start a new chat</h2></div><button class="icon-button modal-close" id="modal-close" type="button" aria-label="Close">×</button></div>
+    <label class="search-box modal-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="user-search" type="search" placeholder="Search by name or username" autocomplete="off" aria-label="Search users"></label>
+    <div class="user-results" id="user-results"><div class="user-search-hint">Type at least two letters to find people on ITalk.</div></div>
+  </dialog>
+</body>
+</html>

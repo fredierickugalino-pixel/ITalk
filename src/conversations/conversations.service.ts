@@ -1,6 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity.js';
 import { Conversation } from './entities/conversation.entity.js';
 import { ConversationMember } from './entities/conversation-member.entity.js';
@@ -17,7 +17,10 @@ export class ConversationsService {
     const memberIds = [...new Set([actorId, ...input.memberIds])];
     if (input.conversationType === 'private' && memberIds.length !== 2) throw new ConflictException('Private conversations require exactly two users');
     if (input.conversationType === 'group' && memberIds.length < 2) throw new ConflictException('Group conversations require at least two users');
-    const found = await this.users.countBy({ userId: In(memberIds), accountStatus: 'active' });
+    const found = await this.users.createQueryBuilder('user')
+      .where('user.userId IN (:...memberIds)', { memberIds })
+      .andWhere('LOWER(user.accountStatus) = :active', { active: 'active' })
+      .getCount();
     if (found !== memberIds.length) throw new NotFoundException('One or more active users were not found');
     const conversationId = await this.dataSource.transaction(async (manager) => {
       const conversationRepo = manager.getRepository(Conversation);
@@ -53,7 +56,11 @@ export class ConversationsService {
     const conversation = await this.getForMember(id, actorId);
     if (conversation.createdBy !== actorId) throw new ForbiddenException('Only the conversation creator can add members');
     if (conversation.conversationType !== 'group') throw new ConflictException('Members can only be added to group conversations');
-    if (!(await this.users.existsBy({ userId, accountStatus: 'active' }))) throw new NotFoundException('Active user not found');
+    const activeUserCount = await this.users.createQueryBuilder('user')
+      .where('user.userId = :userId', { userId })
+      .andWhere('LOWER(user.accountStatus) = :active', { active: 'active' })
+      .getCount();
+    if (!activeUserCount) throw new NotFoundException('Active user not found');
     try { await this.members.insert({ conversationId: id, userId }); }
     catch (error) { if ((error as { code?: string }).code === 'ER_DUP_ENTRY') throw new ConflictException('User is already a member'); throw error; }
     return this.getForMember(id, actorId);
