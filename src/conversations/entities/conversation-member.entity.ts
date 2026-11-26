@@ -1,0 +1,17 @@
+import { CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Conversation } from './conversation.entity.js';
+import { User } from '../../users/entities/user.entity.js';
+
+@Entity('conversation_members')
+@Index('uq_conversation_members_pair', ['conversationId', 'userId'], { unique: true })
+@Index('ix_conversation_members_user', ['userId'])
+export class ConversationMember {
+  @PrimaryGeneratedColumn({ name: 'member_id', type: 'int', unsigned: true }) memberId!: number;
+  @Column({ name: 'conversation_id', type: 'int', unsigned: true }) conversationId!: number;
+  @Column({ name: 'user_id', type: 'char', length: 36 }) userId!: string;
+  @ManyToOne(() => Conversation, (conversation) => conversation.members, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'conversation_id', referencedColumnName: 'conversationId' }) conversation!: Conversation;
+  @ManyToOne(() => User, (user) => user.memberships, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id', referencedColumnName: 'userId' }) user!: User;
+  @CreateDateColumn({ name: 'joined_at', type: 'datetime' }) joinedAt!: Date;
+}
