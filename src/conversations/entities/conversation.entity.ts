@@ -2,6 +2,7 @@ import { Column, CreateDateColumn, Entity, Index, ManyToOne, OneToMany, PrimaryG
 import { User } from '../../users/entities/user.entity.js';
 import { ConversationMember } from './conversation-member.entity.js';
 import { Message } from '../../messages/entities/message.entity.js';
+import type { Relation } from 'typeorm';
 
 @Entity('conversations')
 export class Conversation {
@@ -11,8 +12,8 @@ export class Conversation {
   @Column({ name: 'conversation_name', type: 'varchar', length: 150, nullable: true }) conversationName!: string | null;
   @Column({ name: 'created_by', type: 'char', length: 36 }) createdBy!: string;
   @ManyToOne(() => User, (user) => user.createdConversations, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'created_by', referencedColumnName: 'userId' }) creator!: User;
+  @JoinColumn({ name: 'created_by', referencedColumnName: 'userId' }) creator!: Relation<User>;
   @CreateDateColumn({ name: 'created_at', type: 'datetime' }) createdAt!: Date;
-  @OneToMany(() => ConversationMember, (member) => member.conversation) members!: ConversationMember[];
-  @OneToMany(() => Message, (message) => message.conversation) messages!: Message[];
+  @OneToMany(() => ConversationMember, (member) => member.conversation) members!: Relation<ConversationMember[]>;
+  @OneToMany(() => Message, (message) => message.conversation) messages!: Relation<Message[]>;
 }
