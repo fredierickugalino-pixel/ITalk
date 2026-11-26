@@ -1,126 +1,44 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# TeleConnect
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+TeleConnect is a real-time messaging backend built with NestJS 12, TypeScript, TypeORM, MySQL, JWT, bcrypt, and Socket.IO.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Local setup
 
-## Description
+1. Install packages: `npm install`.
+2. Run `database/create-database.sql` using MySQL or phpMyAdmin to create `telecommunication_db`.
+3. Copy `.env.example` to `.env`. Set `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, and a random `JWT_SECRET` with at least 32 bytes.
+4. Apply the schema: `npm run migration:run`.
+5. Start the API: `npm run start:dev`.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+The API is served under `/api`. Database synchronization is disabled; use TypeORM migrations. The migration command compiles the project before applying migrations. `.env` is excluded from Git.
 
-## Project setup
+## REST API
 
-```bash
-$ npm install
-```
+All routes require a bearer token except `POST /api/auth/register` and `POST /api/auth/login`.
 
-## Compile and run the project
+| Module | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/profile` |
+| Users | `POST /users`, `GET /users`, `GET /users/search?q=...`, `GET /users/:id`, `PATCH /users/:id`, `DELETE /users/:id` |
+| Conversations | `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `PATCH /conversations/:id`, `DELETE /conversations/:id`, `POST /conversations/:id/members`, `DELETE /conversations/:id/members/:userId` |
+| Messages | `POST /messages`, `GET /messages/conversation/:conversationId`, `GET /messages/:id`, `PATCH /messages/:id`, `DELETE /messages/:id`, `PATCH /messages/:id/status` |
 
-```bash
-# development
-$ npm run start
+The API currently exposes 22 routes across the four modules. The included Postman collection is at `postman/TeleConnect.postman_collection.json`. Set the collection variable `demoPassword` yourself, then register two accounts before testing private conversations. User and conversation IDs can be copied from API responses into collection variables.
 
-# watch mode
-$ npm run start:dev
+## Socket.IO
 
-# production mode
-$ npm run start:prod
-```
+Connect to `ws://localhost:3000/messages` and pass the JWT in `auth: { token: '<JWT>' }` or an `Authorization: Bearer <JWT>` header. Authenticate before connecting, join rooms with `join_conversation`, and send with `send_message`. The gateway checks membership and persists messages through the same TypeORM service used by REST.
 
-## Run tests
+Events: `join_conversation`, `leave_conversation`, `send_message`, `receive_message`, `message_sent`, `message_delivered`, and `message_read`.
 
-```bash
-# unit tests
-$ npm run test
+## Database tables
 
-# e2e tests
-$ npm run test:e2e
+The initial migration creates users, conversations, conversation_members, messages, message_attachments, and message_status with foreign keys, unique constraints, and history/status indexes. `database/telecommunication_db.sql` contains the executable structure export. Register users through the API; this ensures password hashes are generated with bcrypt.
 
-# test coverage
-$ npm run test:cov
-```
+## Development checks
 
-## Deployment
+- `npm run build` compiles the backend.
+- `npm test` runs the focused unit test suite.
+- `npm run test:e2e` requires a configured and migrated MySQL database.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The initial implementation includes the schema, auth, user and conversation CRUD, message CRUD/status tracking, and Socket.IO gateway. Apply the migration and exercise the Postman collection against a local MySQL instance before treating the academic acceptance criteria as verified.
