@@ -82,16 +82,6 @@ function conversationAvatarTarget(conversation) {
     : partner?.username || conversationTitle(conversation);
 }
 
-function shortTime(value) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const today = new Date();
-  return date.toDateString() === today.toDateString()
-    ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
-    : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(date);
-}
-
 function initialsAvatar(target, className = 'avatar') {
   const node = document.createElement('div');
   node.className = className;
@@ -137,10 +127,7 @@ function renderConversationList() {
     const name = document.createElement('span');
     name.className = 'chat-name';
     name.textContent = conversationTitle(conversation);
-    const time = document.createElement('span');
-    time.className = 'chat-time';
-    time.textContent = shortTime(lastMessage(conversation)?.sentAt || conversation.createdAt);
-    top.append(name, time);
+    top.append(name);
     const bottom = document.createElement('span');
     bottom.className = 'chat-item-bottom';
     const preview = document.createElement('span');
@@ -166,9 +153,11 @@ async function loadConversations() {
 }
 
 function messageStatus(message) {
-  if (message.senderId !== currentUser.userId) return '';
+  if (message.senderId !== currentUser.userId) return null;
   const states = message.statuses?.map((status) => status.status) ?? [];
-  return states.includes('read') ? '✓✓' : states.some((status) => status === 'delivered') ? '✓✓' : '✓';
+  if (states.includes('read')) return { state: 'seen', text: '✓✓', label: 'Seen' };
+  if (states.includes('delivered')) return { state: 'delivered', text: '✓✓', label: 'Delivered' };
+  return { state: 'sent', text: '✓', label: 'Sent' };
 }
 
 function appendMessage(message, { scroll = true } = {}) {
@@ -195,13 +184,30 @@ function appendMessage(message, { scroll = true } = {}) {
   if (ticks) {
     const tickNode = document.createElement('span');
     tickNode.className = 'message-ticks';
-    tickNode.textContent = ticks;
+    tickNode.textContent = ticks.text;
+    tickNode.dataset.status = ticks.state;
+    tickNode.title = ticks.label;
+    tickNode.setAttribute('aria-label', ticks.label);
+    if (ticks.state === 'seen') tickNode.classList.add('seen');
     meta.append(tickNode);
   }
   bubble.append(meta);
   row.append(bubble);
   messageList.append(row);
   if (scroll) document.querySelector('#message-scroll').scrollTop = document.querySelector('#message-scroll').scrollHeight;
+}
+
+function updateMessageStatus(status) {
+  if (!status || !['delivered', 'read'].includes(status.status)) return;
+  const row = messageList.querySelector(`[data-message-id="${status.messageId}"]`);
+  const ticks = row?.querySelector('.message-ticks');
+  if (!ticks || ticks.dataset.status === 'seen') return;
+  const seen = status.status === 'read';
+  ticks.textContent = '✓✓';
+  ticks.dataset.status = seen ? 'seen' : 'delivered';
+  ticks.title = seen ? 'Seen' : 'Delivered';
+  ticks.setAttribute('aria-label', seen ? 'Seen' : 'Delivered');
+  ticks.classList.toggle('seen', seen);
 }
 
 function setConversationDetails(conversation) {
@@ -274,6 +280,8 @@ function connectSocket() {
       renderConversationList();
     }
   });
+  socket.on('message_delivered', updateMessageStatus);
+  socket.on('message_read', updateMessageStatus);
   socket.on('connect_error', () => {
     if (socket.active) notify('Live connection could not be established. You can still send messages.', 'error');
   });
@@ -284,18 +292,35 @@ async function sendMessage(event) {
   const messageContent = messageInput.value.trim();
   if (!messageContent || !activeConversation) return;
   const payload = { conversationId: activeConversation.conversationId, messageContent, messageType: 'text' };
+  const conversationId = activeConversation.conversationId;
+  const attemptedAt = Date.now();
   messageInput.value = '';
   messageInput.style.height = '37px';
   if (socket?.connected) {
-    socket.timeout(5000).emit('send_message', payload, async (error) => {
+    socket.timeout(5000).emit('send_message', payload, async (error, result) => {
       if (error) {
         try {
-          const history = await api(`/api/messages/conversation/${activeConversation.conversationId}`);
-          if (!history.some((message) => message.messageContent === messageContent && message.senderId === currentUser.userId)) {
-            notify('Message may not have sent. Please check the chat before retrying.', 'error');
+          const history = await api(`/api/messages/conversation/${conversationId}`);
+          const alreadySent = history.find((message) => message.messageContent === messageContent
+            && message.senderId === currentUser.userId && new Date(message.sentAt).getTime() >= attemptedAt - 1000);
+          if (alreadySent) {
+            if (activeConversation?.conversationId === conversationId) appendMessage(alreadySent);
+            return;
           }
-        } catch (historyError) { notify(historyError.message, 'error'); }
+          const sent = await api('/api/messages', { method: 'POST', body: JSON.stringify(payload) });
+          if (activeConversation?.conversationId === conversationId) appendMessage(sent);
+        } catch (sendError) {
+          messageInput.value = messageContent;
+          notify(`Could not send message: ${sendError.message}`, 'error');
+        }
+        return;
       }
+      if (result?.error) {
+        messageInput.value = messageContent;
+        notify(result.error, 'error');
+        return;
+      }
+      if (result?.message && activeConversation?.conversationId === conversationId) appendMessage(result.message);
     });
     return;
   }
@@ -358,8 +383,14 @@ async function searchUsers(query) {
 }
 
 async function startPrivateConversation(user) {
+  const selectedId = user.userId ?? user.user_id ?? user.id;
+  if (selectedId === undefined || selectedId === null || String(selectedId).trim() === '') {
+    notify('This profile is missing its account ID. Refresh the page and try again.', 'error');
+    return;
+  }
+  const userId = String(selectedId).trim();
   const existing = conversations.find((conversation) => conversation.conversationType === 'private'
-    && conversation.members?.some((member) => member.userId === user.userId || member.user?.userId === user.userId));
+    && conversation.members?.some((member) => member.userId === userId || member.user?.userId === userId));
   if (existing) {
     modal.close();
     await openConversation(existing);
@@ -368,7 +399,7 @@ async function startPrivateConversation(user) {
   try {
     const conversation = await api('/api/conversations', {
       method: 'POST',
-      body: JSON.stringify({ conversationType: 'private', memberIds: [user.userId] }),
+      body: JSON.stringify({ conversationType: 'private', memberIds: [userId] }),
     });
     modal.close();
     conversations.unshift(conversation);

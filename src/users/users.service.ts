@@ -14,7 +14,11 @@ export class UsersService {
   async findAll() { return (await this.users.find({ order: { createdAt: 'DESC' }, take: 100 })).map((user) => this.safe(user)); }
   async search(query: string) {
     const term = `%${query.trim()}%`;
-    return (await this.users.createQueryBuilder('user').where('user.username LIKE :term OR user.firstname LIKE :term OR user.lastname LIKE :term', { term }).take(50).getMany()).map((user) => this.safe(user));
+    return (await this.users.createQueryBuilder('user')
+      .where('user.username LIKE :term OR user.firstname LIKE :term OR user.lastname LIKE :term', { term })
+      .andWhere('LOWER(user.accountStatus) = :active', { active: 'active' })
+      .take(50)
+      .getMany()).map((user) => this.safe(user));
   }
   async findOne(id: string) { const user = await this.users.findOneBy({ userId: id }); if (!user) throw new NotFoundException('User not found'); return this.safe(user); }
   async update(id: string, actorId: string, changes: UpdateUserDto) {

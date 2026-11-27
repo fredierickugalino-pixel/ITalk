@@ -1,4 +1,4 @@
-import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from '@nestjs/websockets';
+import { Ack, ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from '@nestjs/websockets';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Server, Socket } from 'socket.io';
@@ -59,13 +59,17 @@ export class MessagesGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   @SubscribeMessage('send_message')
-  async send(@ConnectedSocket() client: AuthSocket, @MessageBody() body: { conversationId?: number; messageContent?: string }) {
-    const user = this.requireUser(client);
-    if (!Number.isInteger(body?.conversationId) || typeof body.messageContent !== 'string' || !body.messageContent.trim() || body.messageContent.length > 10000) throw new WsException('Invalid message');
-    const message = await this.messages.send(user.userId, { conversationId: body.conversationId!, messageContent: body.messageContent, messageType: 'text' });
-    this.server.to(this.room(body.conversationId!)).emit('receive_message', message);
-    client.emit('message_sent', message);
-    return { event: 'message_sent', data: message };
+  async send(@ConnectedSocket() client: AuthSocket, @MessageBody() body: { conversationId?: number; messageContent?: string },
+    @Ack() ack: (result: { message?: unknown; error?: string }) => void) {
+    try {
+      const user = this.requireUser(client);
+      if (!Number.isInteger(body?.conversationId) || typeof body.messageContent !== 'string' || !body.messageContent.trim() || body.messageContent.length > 10000) throw new WsException('Invalid message');
+      const message = await this.messages.send(user.userId, { conversationId: body.conversationId!, messageContent: body.messageContent, messageType: 'text' });
+      this.server.to(this.room(body.conversationId!)).emit('receive_message', message);
+      ack({ message });
+    } catch (error) {
+      ack({ error: error instanceof Error ? error.message : 'Message could not be sent.' });
+    }
   }
 
   @SubscribeMessage('message_delivered')
