@@ -20,7 +20,45 @@ Apply the initial schema using `npm run migration:run` after creating the databa
 
 ## 5. REST API Design
 
-The API uses the `/api` prefix. It provides 22 routes across authentication, users, conversations, and messages. Create operations use POST, reads use GET, edits/status updates use PATCH, and deletion uses DELETE. Protected routes require `Authorization: Bearer <token>`. The Postman collection documents request examples.
+The API uses the `/api` prefix. The 22 routes below are implemented by the controllers in `src/auth`, `src/users`, `src/conversations`, and `src/messages`. Registration and login are public; all other routes require `Authorization: Bearer <accessToken>`. Requests are validated with DTOs and the global validation pipe rejects unknown fields. POST create routes return HTTP 201; login returns HTTP 200; reads and successful PATCH requests return HTTP 200; successful DELETE requests return HTTP 200 with an empty body. Invalid input returns HTTP 400, missing/invalid credentials HTTP 401, insufficient ownership or recipient permissions HTTP 403, missing resources HTTP 404, and uniqueness or invalid conversation-state conflicts HTTP 409.
+
+| Resource | Method and path | Purpose |
+|---|---|---|
+| Auth | `POST /api/auth/register` | Register an account; accepts `firstname`, `lastname`, `username`, `email`, `password`, and `confirmPassword`. |
+| Auth | `POST /api/auth/login` | Sign in with `identifier` (email or username) and `password`; returns `accessToken`, `tokenType`, `expiresIn`, and public user details. |
+| Auth | `GET /api/auth/profile` | Return the authenticated account profile. |
+| Users | `POST /api/users` | Register another account (same payload as auth registration). |
+| Users | `GET /api/users` | List up to 100 users. |
+| Users | `GET /api/users/search?q=...` | Search active accounts by username or name. |
+| Users | `GET /api/users/:id` | Retrieve a user by UUID. |
+| Users | `PATCH /api/users/:id` | Update the authenticated user's own profile fields. |
+| Users | `DELETE /api/users/:id` | Delete the authenticated user's own account. |
+| Conversations | `POST /api/conversations` | Create a `private` or `group` conversation; payload includes `conversationType`, `memberIds`, and optional `conversationName`. The creator is added automatically. |
+| Conversations | `GET /api/conversations` | List conversations for the authenticated member. |
+| Conversations | `GET /api/conversations/:id` | Retrieve a conversation only if the requester is a member. |
+| Conversations | `PATCH /api/conversations/:id` | Rename a group conversation as its creator. |
+| Conversations | `DELETE /api/conversations/:id` | Delete a conversation as its creator. |
+| Conversations | `POST /api/conversations/:id/members` | Add a user to a group conversation as its creator. |
+| Conversations | `DELETE /api/conversations/:id/members/:userId` | Remove a group member (creator may remove any member; a member may leave). |
+| Messages | `POST /api/messages` | Send a message with `conversationId`, `messageContent`, and optional `messageType`. |
+| Messages | `GET /api/messages/conversation/:conversationId` | List saved messages for a conversation member. |
+| Messages | `GET /api/messages/:id` | Retrieve a message as a conversation member. |
+| Messages | `PATCH /api/messages/:id` | Edit the authenticated sender's message. |
+| Messages | `DELETE /api/messages/:id` | Soft-delete the authenticated sender's message. |
+| Messages | `PATCH /api/messages/:id/status` | Set a recipient's status to `delivered` or `read`; the sender cannot update their own recipient status. |
+
+Example login response (IDs and token are generated):
+
+```json
+{
+  "accessToken": "<signed JWT>",
+  "tokenType": "Bearer",
+  "expiresIn": "1h",
+  "user": { "userId": "<uuid>", "username": "maya", "email": "maya@example.test", "accountStatus": "active" }
+}
+```
+
+The exported Postman collection is `postman/ITalk.postman_collection.json`. It includes request examples for each route, a no-token authorization check, and scripts that save IDs and tokens from responses. Message status testing must use the second account's token because only a conversation recipient can update that status.
 
 ## 6. Authentication and Security
 
@@ -32,7 +70,7 @@ Feature folders separate auth, users, conversations, messages, message status, a
 
 ## 8. API Testing and Validation
 
-Import `postman/ITalk.postman_collection.json` into Postman. Set `baseUrl`, register two users, sign in, then create a private conversation and send a message. The login request stores its token. `npm run build` verifies TypeScript compilation; `npm test` runs unit tests. End-to-end database and Socket.IO behavior still needs to be exercised with a running, migrated MySQL instance and two authenticated clients.
+Import `postman/ITalk.postman_collection.json`, set unique `primaryEmail` and `otherEmail` values and a `demoPassword`, then run both registration requests and both login requests. The collection stores both access tokens and generated IDs. Create a group conversation with the second user, exercise conversation and message CRUD, and use the second token for recipient status. The `Authorization checks / Protected route without token` request should return HTTP 401. `npm run build` verifies TypeScript compilation and `npm test` runs unit tests. End-to-end MySQL and Socket.IO behavior still requires a running, migrated MySQL database and two authenticated clients; it has not been verified by this documentation alone. The collection contains request definitions but successful live Postman responses and representative screenshots must be captured against that configured database for submission.
 
 ## 9. Conclusion
 

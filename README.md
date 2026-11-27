@@ -22,7 +22,7 @@ After signing in, ITalk opens the Telegram-inspired dashboard at `http://localho
 
 ## REST API
 
-All routes require a bearer token except `POST /api/auth/register` and `POST /api/auth/login`.
+All feature routes require a bearer token except `POST /api/auth/register`, `POST /api/auth/login`, and the public `GET /api/` greeting.
 
 | Module | Endpoints |
 |---|---|
@@ -31,7 +31,7 @@ All routes require a bearer token except `POST /api/auth/register` and `POST /ap
 | Conversations | `POST /conversations`, `GET /conversations`, `GET /conversations/:id`, `PATCH /conversations/:id`, `DELETE /conversations/:id`, `POST /conversations/:id/members`, `DELETE /conversations/:id/members/:userId` |
 | Messages | `POST /messages`, `GET /messages/conversation/:conversationId`, `GET /messages/:id`, `PATCH /messages/:id`, `DELETE /messages/:id`, `PATCH /messages/:id/status` |
 
-The API currently exposes 22 routes across the four modules. The included Postman collection is at `postman/ITalk.postman_collection.json`. Set the collection variable `demoPassword` yourself, then register two accounts before testing private conversations. User and conversation IDs can be copied from API responses into collection variables.
+The API currently exposes 22 routes across the four modules. Import `postman/ITalk.postman_collection.json` into Postman and set `demoPassword`, `primaryEmail`, `otherEmail`, and `extraEmail` to unused values before running the requests. Register both accounts, sign in as each account to save its token, then create a group conversation. The collection saves returned user, conversation, and message IDs automatically and checks the expected HTTP status for each response. Use the second account's saved token for recipient-only message status updates. Destructive delete requests are grouped at the end of each resource section.
 
 ## Socket.IO
 

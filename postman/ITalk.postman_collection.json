@@ -1,0 +1,126 @@
+{
+  "info": {
+    "_postman_id": "de829ebc-707a-43c8-bf38-9ac4fb565392",
+    "name": "ITalk API",
+    "description": "Requests matching the implemented ITalk REST API. Set unique account emails and a demo password, register and log in as both users, then run the protected requests. Login and create requests save generated IDs. The recipient token is required to update message status.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "event": [{
+    "listen": "test",
+    "script": {
+      "type": "text/javascript",
+      "exec": [
+        "const name = pm.info.requestName || '';",
+        "const url = pm.request.url.toString();",
+        "const expected = name.includes('without token') ? 401 : pm.request.method === 'POST' && url.endsWith('/auth/login') ? 200 : pm.request.method === 'POST' ? 201 : 200;",
+        "pm.test('returns expected HTTP status ' + expected, function () { pm.response.to.have.status(expected); });"
+      ]
+    }
+  }],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" },
+    { "key": "otherToken", "value": "" },
+    { "key": "demoPassword", "value": "" },
+    { "key": "primaryEmail", "value": "alex@example.test" },
+    { "key": "otherEmail", "value": "sam@example.test" },
+    { "key": "extraEmail", "value": "taylor@example.test" },
+    { "key": "primaryUserId", "value": "" },
+    { "key": "otherUserId", "value": "" },
+    { "key": "conversationId", "value": "" },
+    { "key": "messageId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authorization checks",
+      "item": [
+        {
+          "name": "Protected route without token (expect 401)",
+          "auth": { "type": "noauth" },
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/profile" }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register primary user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('primaryUserId', pm.response.json().userId);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"firstname\": \"Alex\",\n  \"lastname\": \"Rivera\",\n  \"username\": \"alex.rivera\",\n  \"email\": \"{{primaryEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}" }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "Login primary user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const body = pm.response.json(); pm.collectionVariables.set('token', body.accessToken); pm.collectionVariables.set('primaryUserId', body.user.userId); }"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"{{primaryEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Register second user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('otherUserId', pm.response.json().userId);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"firstname\": \"Sam\",\n  \"lastname\": \"Santos\",\n  \"username\": \"sam.santos\",\n  \"email\": \"{{otherEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}" }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "Login second user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const body = pm.response.json(); pm.collectionVariables.set('otherToken', body.accessToken); pm.collectionVariables.set('otherUserId', body.user.userId); }"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"identifier\": \"{{otherEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}" }, "url": "{{baseUrl}}/auth/login" }
+        },
+        { "name": "My profile", "request": { "method": "GET", "url": "{{baseUrl}}/auth/profile" } }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        { "name": "Create user (registration alias)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"firstname\": \"Taylor\",\n  \"lastname\": \"Jordan\",\n  \"username\": \"taylor.jordan\",\n  \"email\": \"{{extraEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}" }, "url": "{{baseUrl}}/users" } },
+        { "name": "List users", "request": { "method": "GET", "url": "{{baseUrl}}/users" } },
+        { "name": "Search users", "request": { "method": "GET", "url": "{{baseUrl}}/users/search?q=Alex" } },
+        { "name": "Update primary user", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"firstname\": \"Alexandra\"\n}" }, "url": "{{baseUrl}}/users/{{primaryUserId}}" } },
+        { "name": "Get primary user", "request": { "method": "GET", "url": "{{baseUrl}}/users/{{primaryUserId}}" } }
+      ]
+    },
+    {
+      "name": "Conversations",
+      "item": [
+        {
+          "name": "Create group conversation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('conversationId', pm.response.json().conversationId);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"conversationType\": \"group\",\n  \"conversationName\": \"Project team\",\n  \"memberIds\": [\"{{otherUserId}}\"]\n}" }, "url": "{{baseUrl}}/conversations" }
+        },
+        { "name": "List my conversations", "request": { "method": "GET", "url": "{{baseUrl}}/conversations" } },
+        { "name": "Get conversation", "request": { "method": "GET", "url": "{{baseUrl}}/conversations/{{conversationId}}" } },
+        { "name": "Rename conversation", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"conversationName\": \"Planning group\"\n}" }, "url": "{{baseUrl}}/conversations/{{conversationId}}" } },
+        { "name": "Remove second user (for add-member check)", "request": { "method": "DELETE", "url": "{{baseUrl}}/conversations/{{conversationId}}/members/{{otherUserId}}" } },
+        { "name": "Add second user", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{otherUserId}}\"\n}" }, "url": "{{baseUrl}}/conversations/{{conversationId}}/members" } }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Send message",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('messageId', pm.response.json().messageId);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"conversationId\": {{conversationId}},\n  \"messageContent\": \"Hello from ITalk\",\n  \"messageType\": \"text\"\n}" }, "url": "{{baseUrl}}/messages" }
+        },
+        { "name": "List conversation messages", "request": { "method": "GET", "url": "{{baseUrl}}/messages/conversation/{{conversationId}}" } },
+        { "name": "Get message", "request": { "method": "GET", "url": "{{baseUrl}}/messages/{{messageId}}" } },
+        { "name": "Edit message", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"messageContent\": \"Updated message\"\n}" }, "url": "{{baseUrl}}/messages/{{messageId}}" } },
+        {
+          "name": "Mark message read as recipient",
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{otherToken}}", "type": "string" }] },
+          "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"read\"\n}" }, "url": "{{baseUrl}}/messages/{{messageId}}/status" }
+        },
+        { "name": "Delete message (soft delete)", "request": { "method": "DELETE", "url": "{{baseUrl}}/messages/{{messageId}}" } }
+      ]
+    },
+    {
+      "name": "Cleanup (destructive; run last)",
+      "item": [
+        { "name": "Delete conversation", "request": { "method": "DELETE", "url": "{{baseUrl}}/conversations/{{conversationId}}" } },
+        { "name": "Delete primary user", "request": { "method": "DELETE", "url": "{{baseUrl}}/users/{{primaryUserId}}" } }
+      ]
+    }
+  ]
+}
